@@ -2,17 +2,18 @@
 pragma solidity ^0.8.0;
 
 import "forge-std/Test.sol";
+{{#importPath}}
+import "{{importPath}}";
+{{/importPath}}
 
 contract {{testName}} is Test {
 {{#actors}}
     address constant {{name}} = {{address}};
 {{/actors}}
 
-    // TODO: Replace with your actual contract instance
     {{contractName}} Target;
 
   function setUp() public {
-      // TODO: Initialize your contract here
       Target = new {{contractName}}();
   }
 

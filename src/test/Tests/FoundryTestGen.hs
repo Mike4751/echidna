@@ -5,7 +5,6 @@ import Test.Tasty.HUnit (testCase, assertFailure)
 
 import Control.Exception (catch, SomeException)
 import Data.List (isInfixOf)
-import Data.Text (pack, unpack, replace)
 import qualified Data.Text.Lazy as TL
 import System.Directory (getTemporaryDirectory, removePathForcibly, findExecutable, copyFile)
 import System.Exit (ExitCode(..))
@@ -43,18 +42,10 @@ testForgeCompilation = do
         then assertFailure $ "forge init failed: " ++ err
         else do
           copyFile "foundry/FoundryTestTarget.sol" (tmpDir ++ "/src/FoundryTestTarget.sol")
-          
-          -- Simulate user action: Replace the target contract with the actual
-          -- contract instance and import it (add contract import after the
-          -- forge-std one).
-          let generated = TL.unpack $ foundryTest (Just "FoundryTestTarget") mkMinimalTest
-              forgeStdImport = pack "import \"forge-std/Test.sol\";"
-              contractImport = pack "import \"../src/FoundryTestTarget.sol\";"
-              testWithImport = unpack $ replace forgeStdImport 
-                                               (forgeStdImport <> "\n" <> contractImport) 
-                                               (pack generated)
-          
-          writeFile (tmpDir ++ "/test/Generated.t.sol") testWithImport
+
+          let generated = TL.unpack $ foundryTest (Just "FoundryTestTarget") (Just "../src/FoundryTestTarget.sol") mkMinimalTest
+
+          writeFile (tmpDir ++ "/test/Generated.t.sol") generated
           
           (buildCode, _, buildErr) <- readProcessWithExitCode "forge" ["build", "--root", tmpDir] ""
           
@@ -93,7 +84,7 @@ testBytes1Encoding = do
       , delay = (0, 0)
       }
     test = mkMinimalTest { reproducer = [reproducerTx] }
-    generated = TL.unpack $ foundryTest (Just "FoundryTestTarget") test
+    generated = TL.unpack $ foundryTest (Just "FoundryTestTarget") Nothing test
   if "hex\"92\"" `isInfixOf` generated
     then pure ()
     else assertFailure $ "bytes1 not correctly encoded: " ++ generated

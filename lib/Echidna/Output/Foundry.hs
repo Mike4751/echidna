@@ -27,17 +27,17 @@ template :: Template
 template = $(embedTemplate ["lib/Echidna/Output/assets"] "foundry.mustache")
 
 -- | Generate a Foundry test from an EchidnaTest result.
-foundryTest :: Maybe Text -> EchidnaTest -> TL.Text
-foundryTest mContractName test =
+foundryTest :: Maybe Text -> Maybe FilePath -> EchidnaTest -> TL.Text
+foundryTest mContractName mFilePath test =
   case test.testType of
     AssertionTest{} ->
-      let testData = createTestData mContractName test
+      let testData = createTestData mContractName mFilePath test
       in fromStrict $ substituteValue template (toMustache testData)
     _ -> ""
 
 -- | Create an Aeson Value from test data for the Mustache template.
-createTestData :: Maybe Text -> EchidnaTest -> Value
-createTestData mContractName test =
+createTestData :: Maybe Text -> Maybe FilePath -> EchidnaTest -> Value
+createTestData mContractName mFilePath test =
   let
     senders = nub $ map (.src) test.reproducer
     actors = zipWith actorObject senders [1..]
@@ -47,6 +47,7 @@ createTestData mContractName test =
   object
     [ "testName"     .= ("FoundryTest" :: Text)
     , "contractName" .= cName
+    , "importPath"   .= mFilePath
     , "actors"       .= actors
     , "reproducer"   .= repro
     ]

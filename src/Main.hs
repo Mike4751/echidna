@@ -101,7 +101,7 @@ main = withUtf8 $ withCP65001 $ do
               let
                 reproducerHash = (show . abs . hash) test.reproducer
                 fileName = foundryDir </> "Test." ++ reproducerHash <.> "sol"
-                content = foundryTest cliSelectedContract test
+                content = foundryTest cliSelectedContract (Just (NE.head cliFilePath)) test
               liftIO $ writeFile fileName (TL.unpack content)
             _ -> pure ()
 
